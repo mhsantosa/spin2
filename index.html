@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Narrative Spin Game</title>
+    <style>
+        :root {
+            --primary: #6c5ce7;
+            --secondary: #a29bfe;
+            --accent: #fdcb6e;
+            --bg: #dfe6e9;
+            --text: #2d3436;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            color: var(--primary);
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        /* Container for the 3 wheels */
+        .wheels-container {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .wheel-wrapper {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            background: white;
+            border-radius: 50%;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            border: 5px solid var(--primary);
+            overflow: hidden;
+        }
+
+        .wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            position: relative;
+            transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99); /* Easing for spin effect */
+        }
+
+        /* Pointer */
+        .arrow {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0; 
+            height: 0; 
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-top: 25px solid red;
+            z-index: 10;
+        }
+
+        /* Wheel Segments */
+        .segment {
+            position: absolute;
+            width: 50%;
+            height: 2px;
+            top: 50%;
+            left: 50%;
+            transform-origin: 0 0;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding-right: 10px;
+            box-sizing: border-box;
+            font-weight: bold;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .segment span {
+            transform: rotate(0deg); /* Text rotation adjustment */
+            margin-left: 20px;
+        }
+
+        /* Controls */
+        .controls {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+            box-shadow: 0 5px 15px rgba(108, 92, 231, 0.4);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            background-color: #5849be;
+        }
+
+        button:disabled {
+            background-color: #b2bec3;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Game Area */
+        .game-area {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            width: 100%;
+            max-width: 600px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            display: none; /* Hidden until spin */
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .selected-words {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .word-badge {
+            background: var(--accent);
+            padding: 8px 15px;
+            border-radius: 8px;
+            color: #d35400;
+        }
+
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 15px;
+            border: 2px solid #dfe6e9;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 16px;
+            resize: vertical;
+            box-sizing: border-box;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .ai-feedback {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .ai-feedback.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .ai-feedback.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .loader {
+            display: inline-block;
+            border: 3px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 3px solid var(--primary);
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>🎡 Narrative Spin Challenge</h1>
+
+    <div class="wheels-container">
+        <div class="wheel-wrapper">
+            <div class="arrow"></div>
+            <div class="wheel" id="wheel1"></div>
+        </div>
+
+        <div class="wheel-wrapper">
+            <div class="arrow"></div>
+            <div class="wheel" id="wheel2"></div>
+        </div>
+
+        <div class="wheel-wrapper">
+            <div class="arrow"></div>
+            <div class="wheel" id="wheel3"></div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button id="spinBtn" onclick="spinAll()">Spin the Wheels!</button>
+    </div>
+
+    <div class="game-area" id="gameArea">
+        <h3>📝 Write your Narrative Text</h3>
+        <p>Use the 3 words below to create a short story (Narrative Text).</p>
+        
+        <div class="selected-words">
+            <div class="word-badge" id="word1">?</div>
+            <div class="word-badge" id="word2">?</div>
+            <div class="word-badge" id="word3">?</div>
+        </div>
+
+        <textarea id="storyInput" placeholder="Once upon a time..."></textarea>
+        
+        <div style="text-align: right; margin-top: 10px;">
+            <button onclick="checkAnswer()">Submit to AI</button>
+        </div>
+
+        <div id="feedback" class="ai-feedback"></div>
+    </div>
+
+    <script>
+        // --- 1. CONFIGURATION & DATA ---
+        const wheelsData = [
+            // Wheel 1: Characters/Subjects
+            ['A Wizard', 'The Queen', 'A Hungry Bear', 'An Alien', 'The Detective', 'A Robot'],
+            // Wheel 2: Verbs (Past Tense for Narrative)
+            ['Discovered', 'Destroyed', 'Invented', 'Stole', 'Protected', 'Cooked'],
+            // Wheel 3: Objects/Places
+            ['The Magic Wand', 'A Time Machine', 'The Golden Apple', 'A Secret Cave', 'The Moon', 'A Pizza']
+        ];
+
+        const colors = ['#ffeaa7', '#81ecec', '#fab1a0', '#74b9ff', '#a29bfe', '#55efc4'];
+        const wheels = [document.getElementById('wheel1'), document.getElementById('wheel2'), document.getElementById('wheel3')];
+        
+        // Store current angles to prevent resetting to 0 on next spin
+        let currentAngles = [0, 0, 0]; 
+        let selectedWords = ["", "", ""];
+
+        // --- 2. INITIALIZATION ---
+        function initWheels() {
+            wheels.forEach((wheel, wheelIndex) => {
+                const data = wheelsData[wheelIndex];
+                const segmentAngle = 360 / data.length;
+
+                data.forEach((text, i) => {
+                    const segment = document.createElement('div');
+                    segment.className = 'segment';
+                    // Rotate the segment container to position it
+                    segment.style.transform = `rotate(${i * segmentAngle}deg)`;
+                    
+                    // Create text span and rotate it so it's readable
+                    const span = document.createElement('span');
+                    span.innerText = text;
+                    segment.appendChild(span);
+
+                    // Optional: Add some background lines or colors via conic-gradient on the wheel itself
+                    wheel.appendChild(segment);
+                });
+                
+                // Set background as conic gradient for segments
+                let gradientStr = 'conic-gradient(';
+                data.forEach((_, i) => {
+                    gradientStr += `${colors[i % colors.length]} ${i * segmentAngle}deg ${(i + 1) * segmentAngle}deg,`;
+                });
+                gradientStr = gradientStr.slice(0, -1) + ')';
+                wheel.style.background = gradientStr;
+            });
+        }
+
+        initWheels();
+
+        // --- 3. SPIN LOGIC ---
+        function spinAll() {
+            const spinBtn = document.getElementById('spinBtn');
+            const gameArea = document.getElementById('gameArea');
+            const feedback = document.getElementById('feedback');
+            
+            // Reset UI
+            spinBtn.disabled = true;
+            gameArea.style.display = 'none';
+            feedback.style.display = 'none';
+            feedback.className = 'ai-feedback';
+
+            wheels.forEach((wheel, index) => {
+                const data = wheelsData[index];
+                const segmentAngle = 360 / data.length;
+                
+                // Calculate random rotation:
+                // Min 5 full spins (1800 deg) + random segment
+                const randomOffset = Math.floor(Math.random() * 360);
+                const extraSpins = 1800; 
+                
+                // Update total angle
+                const newAngle = currentAngles[index] + extraSpins + randomOffset;
+                currentAngles[index] = newAngle;
+
+                // Apply CSS Transform
+                wheel.style.transform = `rotate(-${newAngle}deg)`; // Negative for clockwise visual
+
+                // Determine selected word
+                // To find which word is at 0 degrees (top), we need the modulus
+                // Since we rotate negative, we calculate the positive equivalent
+                const actualRotation = newAngle % 360;
+                
+                // The pointer is at the top. 
+                // If we rotate -30 deg, the segment at 30 deg comes to top.
+                const winningIndex = Math.floor(actualRotation / segmentAngle);
+                
+                // Handle edge case if it equals length
+                const safeIndex = winningIndex >= data.length ? 0 : winningIndex;
+                
+                selectedWords[index] = data[safeIndex];
+            });
+
+            // Re-enable button and show game area after animation (4 seconds)
+            setTimeout(() => {
+                spinBtn.disabled = false;
+                spinBtn.innerText = "Spin Again";
+                revealGameArea();
+            }, 4000);
+        }
+
+        function revealGameArea() {
+            document.getElementById('gameArea').style.display = 'block';
+            document.getElementById('word1').innerText = selectedWords[0];
+            document.getElementById('word2').innerText = selectedWords[1];
+            document.getElementById('word3').innerText = selectedWords[2];
+            document.getElementById('storyInput').value = ''; // clear input
+            
+            // Scroll to game area
+            document.getElementById('gameArea').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // --- 4. AI SIMULATION LOGIC ---
+        function checkAnswer() {
+            const input = document.getElementById('storyInput').value.trim();
+            const feedback = document.getElementById('feedback');
+            
+            // Show loading state
+            feedback.style.display = 'block';
+            feedback.className = 'ai-feedback';
+            feedback.innerHTML = '<div class="loader"></div> AI is reading your story...';
+
+            // Simulate AI processing delay (1.5 seconds)
+            setTimeout(() => {
+                analyzeText(input);
+            }, 1500);
+        }
+
+        function analyzeText(text) {
+            const feedback = document.getElementById('feedback');
+            
+            // 1. Basic Validation
+            if (text.length < 20) {
+                showResult(false, "Your story is too short! A narrative text needs more details.");
+                return;
+            }
+
+            // 2. Keyword Check (The "AI" part)
+            // We verify if the 3 selected words exist in the text (Case insensitive)
+            const missingWords = [];
+            
+            selectedWords.forEach(word => {
+                // Remove 'A ', 'An ', 'The ' from the keyword for flexible checking
+                // e.g. "The Moon" -> matches "moon" in the text
+                const coreWord = word.replace(/^(A |An |The )/i, "").toLowerCase();
+                
+                if (!text.toLowerCase().includes(coreWord)) {
+                    missingWords.push(word);
+                }
+            });
+
+            if (missingWords.length > 0) {
+                showResult(false, `You missed these keywords: <b>${missingWords.join(", ")}</b>. <br>Please include all words in your story!`);
+            } else {
+                // 3. Success (Maybe check for basic punctuation?)
+                if (!/[.!?]$/.test(text)) {
+                    showResult(true, "Great use of vocabulary! <br><small>(Tip: Don't forget to end your sentence with punctuation like '.' or '!')</small>");
+                } else {
+                    showResult(true, "🌟 Excellent! Perfect Narrative Text using all the required words.");
+                }
+            }
+        }
+
+        function showResult(isSuccess, message) {
+            const feedback = document.getElementById('feedback');
+            feedback.className = `ai-feedback ${isSuccess ? 'success' : 'error'}`;
+            feedback.innerHTML = (isSuccess ? '✅ ' : '❌ ') + message;
+        }
+    </script>
+</body>
+</html>
